@@ -188,7 +188,7 @@ class WhisperModelStore(
 
     fun downloadModel(modelId: String) {
         val spec = WhisperModelCatalog.findBuiltIn(modelId) ?: return
-        if (downloadJobs[modelId]?.isActive == true) return
+        if (downloadJobs[modelId]?.isCompleted == false) return
 
         val finalFile = File(catalogDir, spec.fileName)
         if (finalFile.exists() && isValidGgmlFile(finalFile)) {
