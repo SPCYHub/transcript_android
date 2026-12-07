@@ -163,16 +163,19 @@ class AudioInputHandler(private val appContext: Context) {
         if (isRecordingActive) {
             return Result.success(Unit)
         }
+        var pendingRecorder: MediaRecorder? = null
         return try {
             cleanupTempFiles()
             val cacheDir = File(appContext.cacheDir, "canto_audio").apply { mkdirs() }
             val outFile = File(cacheDir, "rec_${System.currentTimeMillis()}.m4a")
 
             val recorder = buildConfiguredRecorder(outFile)
+            pendingRecorder = recorder
             recorder.prepare()
             recorder.start()
 
             mediaRecorder = recorder
+            pendingRecorder = null
             activeRecordingFile = outFile
             recordingStartMs = System.currentTimeMillis()
             speechFrameCount = 0
@@ -223,6 +226,10 @@ class AudioInputHandler(private val appContext: Context) {
             Result.success(Unit)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start audio recording", e)
+            try {
+                pendingRecorder?.release()
+            } catch (_: Exception) {
+            }
             cancelRecording()
             Result.failure(e)
         }
