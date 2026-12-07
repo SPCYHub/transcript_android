@@ -515,6 +515,8 @@ class StudioViewModel(
             )
 
             result.onSuccess { (updatedRecord, _) ->
+                val latest = _uiState.value as? StudioUiState.Success
+                if (latest?.record?.id != current.record.id) return@onSuccess
                 _uiState.value = StudioUiState.Success(
                     record = updatedRecord,
                     isConvertingWritten = false,
@@ -524,8 +526,9 @@ class StudioViewModel(
                 _snackbarMessage.value = "Deep Cantonese Review complete"
             }.onFailure { err ->
                 Log.e(TAG, "Deep review failed", err)
-                haptics.error()
                 val latest = _uiState.value as? StudioUiState.Success ?: return@onFailure
+                if (latest.record.id != current.record.id) return@onFailure
+                haptics.error()
                 _uiState.value = latest.copy(
                     isRunningDeepReview = false,
                     deepReviewError = err.message ?: "Deep Review failed. Please retry."
