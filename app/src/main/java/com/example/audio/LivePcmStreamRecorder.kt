@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,7 +106,13 @@ class LivePcmStreamRecorder {
                 try {
                     while (isActive && isStreaming) {
                         val bytesRead = recorder.read(readBuffer, 0, readBuffer.size)
-                        if (bytesRead <= 0) continue
+                        if (bytesRead < 0) {
+                            throw IllegalStateException("AudioRecord.read failed with code $bytesRead.")
+                        }
+                        if (bytesRead == 0) {
+                            delay(10L)
+                            continue
+                        }
 
                         val slice = if (bytesRead == readBuffer.size) {
                             readBuffer.copyOf()
@@ -164,6 +171,7 @@ class LivePcmStreamRecorder {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Live PCM capture loop failed", e)
+                    stop()
                     onError(e)
                 }
             }
