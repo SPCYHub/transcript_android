@@ -432,6 +432,7 @@ class StudioViewModel(
             cancelStudioLive()
         }
         activeFileTranscriptionJob?.cancel()
+        lastPreparedAudio = null
         activeFileTranscriptionJob = viewModelScope.launch {
             val prefs = preferencesRepo.currentPreferences()
             _uiState.value = StudioUiState.Processing(
