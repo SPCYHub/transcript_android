@@ -141,16 +141,19 @@ class OpenAiRealtimeStreamEngine(
             request,
             object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
+                    if (activeSocket !== webSocket) return
                     isSocketOpen = true
                     Log.d(TAG, "OpenAI Realtime WebSocket opened; sending initial session.update")
                     sendProfileUpdate(webSocket)
                 }
 
                 override fun onMessage(webSocket: WebSocket, text: String) {
+                    if (activeSocket !== webSocket) return
                     handleServerEvent(webSocket, text, listener)
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    if (activeSocket !== webSocket) return
                     isSocketOpen = false
                     isSessionReady = false
                     val bodyDetail = runCatching { response?.body?.string() }.getOrNull()
@@ -170,6 +173,7 @@ class OpenAiRealtimeStreamEngine(
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    if (activeSocket !== webSocket) return
                     isSocketOpen = false
                     isSessionReady = false
                     pendingCompletion?.complete(false)
