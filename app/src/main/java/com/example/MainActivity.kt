@@ -223,12 +223,19 @@ private fun CantoScribeRoot(
             ) == PackageManager.PERMISSION_GRANTED
         )
     }
+    var pendingAutoStartAfterMicPermission by remember { mutableStateOf(false) }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasMicPermission = granted
-        if (!granted) {
+        if (granted && pendingAutoStartAfterMicPermission) {
+            pendingAutoStartAfterMicPermission = false
+            onConsumeAutoStartLive()
+            viewModel.startStudioLive(isHoldToTalk = false)
+        } else if (!granted) {
+            pendingAutoStartAfterMicPermission = false
+            onConsumeAutoStartLive()
             viewModel.postToast("Microphone access is required for live Cantonese streaming.")
         }
     }
@@ -279,11 +286,12 @@ private fun CantoScribeRoot(
         if (shouldAutoStartLive) {
             currentDestination = AppDestination.STUDIO
             if (hasMicPermission) {
+                onConsumeAutoStartLive()
                 viewModel.startStudioLive(isHoldToTalk = false)
             } else {
+                pendingAutoStartAfterMicPermission = true
                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
-            onConsumeAutoStartLive()
         }
     }
 
