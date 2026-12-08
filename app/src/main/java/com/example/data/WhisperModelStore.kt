@@ -16,6 +16,7 @@ import com.example.model.WhisperModelTier
 import com.example.model.WhisperModelUiItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,7 +188,7 @@ class WhisperModelStore(
 
     fun downloadModel(modelId: String) {
         val spec = WhisperModelCatalog.findBuiltIn(modelId) ?: return
-        if (downloadJobs[modelId]?.isActive == true) return
+        if (downloadJobs[modelId]?.isCompleted == false) return
 
         val finalFile = File(catalogDir, spec.fileName)
         if (finalFile.exists() && isValidGgmlFile(finalFile)) {
@@ -195,8 +197,9 @@ class WhisperModelStore(
             return
         }
 
-        val job = storeScope.launch {
-            val partFile = File(catalogDir, "${spec.fileName}.part")
+        val job = storeScope.launch(start = CoroutineStart.LAZY) {
+            val downloadJob = currentCoroutineContext()[Job]
+            val partFile = File(catalogDir, "${spec.fileName}.${UUID.randomUUID()}.part")
             try {
                 statusBannerText = null
                 transientStates[modelId] = ModelInstallState.Downloading(0L, spec.expectedBytes)
@@ -229,11 +232,13 @@ class WhisperModelStore(
                                 val now = System.currentTimeMillis()
                                 if (now - lastEmitMs >= 160L || downloaded >= totalBytes) {
                                     lastEmitMs = now
-                                    transientStates[modelId] = ModelInstallState.Downloading(
-                                        bytesDownloaded = downloaded,
-                                        totalBytes = maxOf(totalBytes, downloaded)
-                                    )
-                                    publishSnapshot()
+                                    if (downloadJobs[modelId] === downloadJob) {
+                                        transientStates[modelId] = ModelInstallState.Downloading(
+                                            bytesDownloaded = downloaded,
+                                            totalBytes = maxOf(totalBytes, downloaded)
+                                        )
+                                        publishSnapshot()
+                                    }
                                 }
                             }
                         }
@@ -244,6 +249,9 @@ class WhisperModelStore(
                     }
                 }
 
+                if (downloadJobs[modelId] !== downloadJob) {
+                    throw CancellationException("Download superseded")
+                }
                 transientStates[modelId] = ModelInstallState.Validating
                 publishSnapshot()
 
@@ -272,21 +280,28 @@ class WhisperModelStore(
                 reconcileActiveModelAndPublish()
             } catch (ce: CancellationException) {
                 partFile.delete()
-                transientStates.remove(modelId)
-                publishSnapshot()
+                if (downloadJobs[modelId] === downloadJob) {
+                    transientStates.remove(modelId)
+                    publishSnapshot()
+                }
                 throw ce
             } catch (e: Exception) {
                 Log.w(TAG, "Model download error for $modelId: ${e.message}")
                 partFile.delete()
-                transientStates[modelId] = ModelInstallState.Error(
-                    e.message ?: "Download failed. Check connection and try again."
-                )
-                publishSnapshot()
+                if (downloadJobs[modelId] === downloadJob) {
+                    transientStates[modelId] = ModelInstallState.Error(
+                        e.message ?: "Download failed. Check connection and try again."
+                    )
+                    publishSnapshot()
+                }
             } finally {
-                downloadJobs.remove(modelId)
+                if (downloadJob != null) {
+                    downloadJobs.remove(modelId, downloadJob)
+                }
             }
         }
         downloadJobs[modelId] = job
+        job.start()
     }
 
     fun cancelDownload(modelId: String) {
