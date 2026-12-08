@@ -585,7 +585,14 @@ class StudioViewModel(
                 _uiState.value = StudioUiState.Success(record = record)
                 haptics.confirm()
                 if (prefs.autoCopyOnFinish) {
-                    _autoCopyTextEvent.value = record.spokenCantonese
+                    _autoCopyTextEvent.value = if (
+                        _displayFormat.value == CantoneseFormat.WRITTEN_CHINESE &&
+                        !record.writtenChinese.isNullOrBlank()
+                    ) {
+                        record.writtenChinese
+                    } else {
+                        record.spokenCantonese
+                    }
                 }
                 if (_displayFormat.value != CantoneseFormat.SPOKEN_CANTONESE &&
                     record.writtenChinese.isNullOrBlank()
