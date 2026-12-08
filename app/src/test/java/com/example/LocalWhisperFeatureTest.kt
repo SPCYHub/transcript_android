@@ -9,6 +9,7 @@ import com.example.audio.AudioPcmDecoder
 import com.example.audio.LivePcmStreamRecorder
 import com.example.core.AppContainer
 import com.example.data.WhisperModelStore
+import com.example.data.writeCustomManifestAtomically
 import com.example.model.AudioSourceType
 import com.example.model.PreparedAudio
 import com.example.model.RoutingMode
@@ -26,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -77,6 +79,32 @@ class LocalWhisperFeatureTest {
         } finally {
             validTemp.delete()
             htmlTemp.delete()
+        }
+    }
+
+    @Test
+    fun `failed atomic custom manifest update restores the previous contents`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manifest = File.createTempFile("custom_models_atomic_", ".json", context.cacheDir)
+        manifest.writeText("previous manifest")
+
+        try {
+            var failed = false
+            try {
+                writeCustomManifestAtomically(manifest) { output ->
+                    output.write("partial update".toByteArray(Charsets.UTF_8))
+                    throw IOException("simulated write failure")
+                }
+            } catch (_: IOException) {
+                failed = true
+            }
+
+            assertTrue(failed)
+            assertEquals("previous manifest", manifest.readText())
+        } finally {
+            manifest.delete()
+            File(manifest.path + ".bak").delete()
+            File(manifest.path + ".new").delete()
         }
     }
 
