@@ -60,7 +60,7 @@ class AudioPcmDecoder(private val appContext: Context) {
                 val chunkId = String(bytes, pos, 4, Charsets.US_ASCII)
                 val chunkSize = readIntLE(bytes, pos + 4)
                 val payloadStart = pos + 8
-                if (chunkSize < 0 || payloadStart + chunkSize > bytes.size) break
+                if (chunkSize < 0 || payloadStart.toLong() + chunkSize.toLong() > bytes.size.toLong()) break
 
                 when (chunkId) {
                     "fmt " -> if (chunkSize >= 16) {
