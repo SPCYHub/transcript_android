@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +113,26 @@ class LocalWhisperFeatureTest {
         assertNotNull(floats)
         assertEquals(160, floats!!.size)
         assertEquals(0.25f, floats[10], 0.01f)
+    }
+
+    @Test
+    fun `wav decoder rejects overflowing declared data chunk before allocation`() {
+        val buffer = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put("RIFF".toByteArray(Charsets.US_ASCII))
+        buffer.putInt(Int.MAX_VALUE)
+        buffer.put("WAVE".toByteArray(Charsets.US_ASCII))
+        buffer.put("fmt ".toByteArray(Charsets.US_ASCII))
+        buffer.putInt(16)
+        buffer.putShort(1) // PCM
+        buffer.putShort(1) // mono
+        buffer.putInt(16_000)
+        buffer.putInt(16_000) // byte rate for 8-bit mono PCM
+        buffer.putShort(1) // block align
+        buffer.putShort(8) // bits per sample
+        buffer.put("data".toByteArray(Charsets.US_ASCII))
+        buffer.putInt(Int.MAX_VALUE)
+
+        assertNull(AudioPcmDecoder.decodeWavBytesTo16kMonoFloat(buffer.array()))
     }
 
     @Test
