@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.core.LocalStudioHaptics
 import com.example.model.ApiKeyStatus
 import com.example.model.KeyTestResult
@@ -243,6 +245,7 @@ fun SettingsScreen(
                     if (apiKeyStatus.hasUserGeminiKey) {
                         SavedKeyPill(
                             maskedKey = apiKeyStatus.maskedGeminiKey.orEmpty(),
+                            removeDescription = stringResource(R.string.remove_gemini_api_key),
                             onClear = {
                                 haptics.error()
                                 onClearGeminiKey()
@@ -419,6 +422,7 @@ fun SettingsScreen(
                     if (apiKeyStatus.hasUserOpenAiKey) {
                         SavedKeyPill(
                             maskedKey = apiKeyStatus.maskedOpenAiKey.orEmpty(),
+                            removeDescription = stringResource(R.string.remove_openai_api_key),
                             onClear = {
                                 haptics.error()
                                 onClearOpenAiKey()
@@ -788,6 +792,7 @@ private fun StatusBadge(label: String, highlighted: Boolean) {
 @Composable
 private fun SavedKeyPill(
     maskedKey: String,
+    removeDescription: String,
     onClear: () -> Unit,
     clearTag: String
 ) {
@@ -831,7 +836,7 @@ private fun SavedKeyPill(
             ) {
                 Icon(
                     imageVector = Icons.Filled.DeleteOutline,
-                    contentDescription = "Remove saved key",
+                    contentDescription = removeDescription,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
                 )
