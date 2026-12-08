@@ -60,7 +60,9 @@ class AudioPcmDecoder(private val appContext: Context) {
                 val chunkId = String(bytes, pos, 4, Charsets.US_ASCII)
                 val chunkSize = readIntLE(bytes, pos + 4)
                 val payloadStart = pos + 8
-                if (chunkSize < 0 || payloadStart + chunkSize > bytes.size) break
+                if (chunkSize < 0) break
+                val payloadEnd = payloadStart.toLong() + chunkSize.toLong()
+                if (payloadEnd > bytes.size.toLong()) break
 
                 when (chunkId) {
                     "fmt " -> if (chunkSize >= 16) {
@@ -76,8 +78,9 @@ class AudioPcmDecoder(private val appContext: Context) {
                     }
                 }
                 // RIFF chunks are word-aligned (even offset)
-                val paddedSize = chunkSize + (chunkSize and 1)
-                pos = payloadStart + paddedSize
+                val paddedEnd = payloadEnd + (chunkSize and 1).toLong()
+                if (paddedEnd > bytes.size.toLong()) break
+                pos = paddedEnd.toInt()
             }
 
             if (dataOffset < 0 || numChannels <= 0 || sampleRate <= 0 || bitsPerSample <= 0) {
