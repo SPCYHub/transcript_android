@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -644,7 +645,9 @@ fun SettingsScreen(
                                     haptics.confirm()
                                 }
                             },
-                            modifier = Modifier.testTag("settings_haptics_switch")
+                            modifier = Modifier
+                                .testTag("settings_haptics_switch")
+                                .semantics { contentDescription = "Haptic Feedback" }
                         )
                     }
 
@@ -667,7 +670,9 @@ fun SettingsScreen(
                                 haptics.toggle(checked)
                                 onToggleAutoCopy(checked)
                             },
-                            modifier = Modifier.testTag("settings_autocopy_switch")
+                            modifier = Modifier
+                                .testTag("settings_autocopy_switch")
+                                .semantics { contentDescription = "Auto-Copy Finished Transcripts" }
                         )
                     }
 
@@ -690,7 +695,9 @@ fun SettingsScreen(
                                 haptics.toggle(checked)
                                 onToggleIncludeWritten(checked)
                             },
-                            modifier = Modifier.testTag("settings_written_auto_switch")
+                            modifier = Modifier
+                                .testTag("settings_written_auto_switch")
+                                .semantics { contentDescription = "Generate 書面語 in Single Pass" }
                         )
                     }
                 }
