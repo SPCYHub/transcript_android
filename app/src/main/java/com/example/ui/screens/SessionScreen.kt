@@ -86,6 +86,7 @@ fun SessionScreen(
             } else {
                 records.filter { item ->
                     item.spokenCantonese.contains(q, ignoreCase = true) ||
+                        item.deepReview?.refinedSpoken.orEmpty().contains(q, ignoreCase = true) ||
                         item.writtenChinese.orEmpty().contains(q, ignoreCase = true) ||
                         item.fileName.contains(q, ignoreCase = true)
                 }
