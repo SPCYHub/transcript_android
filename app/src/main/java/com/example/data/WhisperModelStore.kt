@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.AtomicFile
 import android.util.Log
 import com.example.model.ActiveWhisperModel
 import com.example.model.CustomWhisperModelMeta
@@ -578,7 +579,9 @@ class WhisperModelStore(
                 }
             )
         }
-        customManifestFile.writeText(array.toString())
+        writeCustomManifestAtomically(customManifestFile) { output ->
+            output.write(array.toString().toByteArray(Charsets.UTF_8))
+        }
     }
 
     private fun queryDisplayName(uri: Uri): String? {
@@ -608,5 +611,17 @@ class WhisperModelStore(
             am.getMemoryInfo(info)
             info.totalMem / (1024L * 1024L)
         }.getOrDefault(0L)
+    }
+}
+
+internal fun writeCustomManifestAtomically(file: File, write: (FileOutputStream) -> Unit) {
+    val atomicFile = AtomicFile(file)
+    val output = atomicFile.startWrite()
+    try {
+        write(output)
+        atomicFile.finishWrite(output)
+    } catch (error: Throwable) {
+        atomicFile.failWrite(output)
+        throw error
     }
 }
