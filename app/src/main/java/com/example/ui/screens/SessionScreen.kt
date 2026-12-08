@@ -269,7 +269,7 @@ fun SessionScreen(
                                 haptics.tick()
                                 onOpenRecord(item)
                             },
-                            onCopy = { onCopyText(item.spokenCantonese) },
+                            onCopy = { onCopyText(item.deepReview?.refinedSpoken ?: item.spokenCantonese) },
                             onDelete = {
                                 haptics.error()
                                 onDeleteRecord(item.id)
