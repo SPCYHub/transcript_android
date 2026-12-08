@@ -135,10 +135,20 @@ class WhisperModelStore(
     val state: StateFlow<WhisperManagerState> = _state.asStateFlow()
 
     init {
+        cleanupAbandonedDownloadParts()
         storeScope.launch {
             preferencesRepository.preferencesFlow.collect { prefs ->
                 persistedActiveModelId = prefs.activeWhisperModelId
                 reconcileActiveModelAndPublish()
+            }
+        }
+    }
+
+    private fun cleanupAbandonedDownloadParts() {
+        for (spec in WhisperModelCatalog.builtInSpecs) {
+            val partFile = File(catalogDir, "${spec.fileName}.part")
+            if (partFile.isFile && !partFile.delete()) {
+                Log.w(TAG, "Unable to remove abandoned model download partial")
             }
         }
     }
