@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.ai.ProviderRequestAuth
 import com.example.audio.AudioInputHandler
+import com.example.audio.AudioPcmDecoder
 import com.example.data.SecureKeyStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -88,5 +89,38 @@ class SecurityAuditTest {
         store.saveCustomGeminiModel("models/gemini-3.8-flash")
         assertEquals("gemini-3.8-flash", store.resolveCustomGeminiModel())
         store.saveCustomGeminiModel("")
+    }
+
+    @Test
+    fun `wav parser rejects overflowing data chunk length without large allocation`() {
+        val bytes = ByteArray(44)
+        "RIFF".toByteArray(Charsets.US_ASCII).copyInto(bytes, 0)
+        putIntLe(bytes, 4, 36)
+        "WAVE".toByteArray(Charsets.US_ASCII).copyInto(bytes, 8)
+        "fmt ".toByteArray(Charsets.US_ASCII).copyInto(bytes, 12)
+        putIntLe(bytes, 16, 16)
+        putShortLe(bytes, 20, 1)
+        // This channel count keeps the vulnerable pre-fix allocation near 256 KiB.
+        putShortLe(bytes, 22, 8_192)
+        putIntLe(bytes, 24, 16_000)
+        putIntLe(bytes, 28, 16_000 * 4 * 8_192)
+        putShortLe(bytes, 32, 4 * 8_192)
+        putShortLe(bytes, 34, 32)
+        "data".toByteArray(Charsets.US_ASCII).copyInto(bytes, 36)
+        putIntLe(bytes, 40, Int.MAX_VALUE)
+
+        assertNull(AudioPcmDecoder.decodeWavBytesTo16kMonoFloat(bytes))
+    }
+
+    private fun putIntLe(bytes: ByteArray, offset: Int, value: Int) {
+        bytes[offset] = value.toByte()
+        bytes[offset + 1] = (value ushr 8).toByte()
+        bytes[offset + 2] = (value ushr 16).toByte()
+        bytes[offset + 3] = (value ushr 24).toByte()
+    }
+
+    private fun putShortLe(bytes: ByteArray, offset: Int, value: Int) {
+        bytes[offset] = value.toByte()
+        bytes[offset + 1] = (value ushr 8).toByte()
     }
 }
