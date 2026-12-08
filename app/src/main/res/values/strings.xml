@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">CantoScribe</string>
+    <string name="remove_gemini_api_key">Remove Gemini API key</string>
+    <string name="remove_openai_api_key">Remove OpenAI API key</string>
     <string name="ime_service_label">CantoScribe Voice</string>
     <string name="ime_subtype_cantonese_hk">Cantonese (HK Voice)</string>
 
